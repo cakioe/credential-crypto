@@ -1,0 +1,22 @@
+[package]
+name = "credential-crypto"
+version = "0.1.0"
+description = "Rust credential crypto library"
+authors = ["cleveng <cleveng@gmail.com>"]
+license = "MIT"
+edition = "2024"
+repository = "https://github.com/cakioe/credential-crypto.git"
+rust-version = "1.85.0"
+keywords = ["crypto"]
+
+[dependencies]
+ring = "0.17.14"
+hex = "0.4.3"
+sha2 = "0.11.0"
+anyhow = "1.0.102"
+
+[features]
+default = []
+
+[package.metadata.docs.rs]
+all-features = true
