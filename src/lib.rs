@@ -16,9 +16,20 @@ pub trait CredentialCryptoProvider {
 
 impl CredentialCryptoProvider for CredentialCrypto {
     fn new(key: String) -> CredentialCrypto {
-        CredentialCrypto { key } // machine_no  card_no
+        CredentialCrypto { key }
     }
 
+    /// Generates a cryptographically secure random salt (nonce) as a hexadecimal string.
+    ///
+    /// This function reads 12 random bytes from the operating system's entropy source
+    /// and encodes them into a hexadecimal string representation.
+    ///
+    /// # Returns
+    ///
+    /// A `Result` containing:
+    /// - `Ok(String)`: The 12-byte random salt encoded as a hex string.
+    /// - `Err(anyhow::Error)`: An error if the system fails to generate random bytes.
+    ///
     fn generate_salt(&self) -> Result<String, anyhow::Error> {
         let mut nonce_bytes = [0u8; 12];
 
@@ -29,6 +40,23 @@ impl CredentialCryptoProvider for CredentialCrypto {
         Ok(hex::encode(nonce_bytes))
     }
 
+    /// Encrypts the given plaintext using AES-256-GCM with a provided salt (nonce).
+    ///
+    /// This function performs symmetric encryption on the plaintext using a key derived
+    /// from the struct's internal key and the provided salt. The salt must be a
+    /// valid hexadecimal string representing exactly 12 bytes for use as a nonce.
+    ///
+    /// # Arguments
+    ///
+    /// * `salt` - A string slice representing the salt/nonce in hexadecimal format.
+    /// * `plaintext` - A string slice containing the data to be encrypted.
+    ///
+    /// # Returns
+    ///
+    /// * `Ok(String)` - A hexadecimal string containing the ciphertext appended with the authentication tag.
+    /// * `Err(anyhow::Error)` - An error if the plaintext is empty, the salt is invalid,
+    ///   key derivation fails, or the encryption process fails.
+    ///
     fn encrypt(&self, salt: &str, plaintext: &str) -> Result<String, anyhow::Error> {
         if plaintext.is_empty() {
             return Err(anyhow!("password is empty"));
@@ -61,6 +89,23 @@ impl CredentialCryptoProvider for CredentialCrypto {
         Ok(hex::encode(in_out))
     }
 
+    /// Attempts to decrypt a ciphertext using a provided salt and password.
+    ///
+    /// This function performs key derivation using SHA-256 on the internal key,
+    /// and then uses AES-256-GCM to decrypt the ciphertext (provided as hex-encoded
+    /// string in the salt argument, which is expected to contain the nonce).
+    ///
+    /// # Arguments
+    ///
+    /// * `salt` - A hex-encoded string expected to contain the 12-byte Nonce.
+    /// * `password` - The password used for key derivation and decryption.
+    ///
+    /// # Returns
+    ///
+    /// * `Ok(String)` - The decrypted plaintext as a UTF-8 string.
+    /// * `Err(anyhow::Error)` - An error if the password is empty, the salt is invalid,
+    ///   key derivation fails, or decryption fails.
+    ///
     fn decrypt(&self, salt: &str, password: &str) -> Result<String, anyhow::Error> {
         if password.is_empty() {
             return Err(anyhow!("password is empty"));
